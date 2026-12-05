@@ -1,3 +1,5 @@
+<div align="center">
+
 ```text
 ███╗   ███╗██╗███████╗ █████╗ ██████╗ ██╗     ███████╗
 ████╗ ████║██║██╔════╝██╔══██╗██╔══██╗██║     ██╔════╝
@@ -5,54 +7,74 @@
 ██║╚██╔╝██║██║╚════██║██╔══██║██╔══██╗██║     ██╔══╝  
 ██║ ╚═╝ ██║██║███████║██║  ██║██████╔╝███████╗███████╗
 ╚═╝     ╚═╝╚═╝╚══════╝╚═╝  ╚═╝╚═════╝ ╚══════╝╚══════╝
-
-        > registry cleanup, the terminal way
 ```
 
 # Misable
 
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows)](#)
+*Interactive Windows terminal cleanup for orphaned **DirectX GPU Preferences** in `HKCU`.*
+
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D6?style=for-the-badge&logo=windows)](#usage)
+[![Shell](https://img.shields.io/badge/Runtime-Batch%20%2B%20PowerShell-5391FE?style=for-the-badge&logo=powershell&logoColor=white)](MisableGraphics.bat)
 [![License](https://img.shields.io/badge/License-All%20Rights%20Reserved-red?style=for-the-badge)](LICENSE)
 
-A lightweight Windows batch/PowerShell interactive console utility for inspecting and removing stale entries from your saved **DirectX GPU preferences** — no Registry Editor required.
+[TL;DR](#tldr) • [Features](#features) • [Workflow](#workflow) • [Usage](#usage) • [Safety Notes](#safety-notes) • [Repository Structure](#repository-structure) • [License](#license)
+
+</div>
 
 ---
 
-## Overview
+## TL;DR
 
-Windows maintains per-application GPU preferences whenever an app is assigned *High performance* or *Power saving* under **Graphics Settings** in:
+**Misable** (`MisableGraphics.bat`) gives you a fast keyboard-driven menu to inspect and remove stale per-app entries saved under Windows **Graphics Settings** without touching `regedit.exe`.
 
-```text
-HKEY_CURRENT_USER\Software\Microsoft\DirectX\UserGpuPreferences
-```
-
-Over time, uninstalled or moved executables leave orphaned entries behind. **Misable** (`MisableGraphics.bat`) queries this registry key, displays an arrow-key terminal menu, asks for explicit confirmation, and deletes only the single selected value.
+- **Scoped cleanly**: Queries only `HKCU:\Software\Microsoft\DirectX\UserGpuPreferences` and automatically excludes `(default)`/blank registry properties.
+- **Explicit confirmation**: Requires interactive arrow-key selection followed by a dedicated **Yes / No** confirmation step before deleting a single value.
+- **Zero install**: Ships as one portable `.bat` wrapper executing an inline UTF-16LE `-EncodedCommand` PowerShell workflow.
 
 ---
 
 ## Features
 
-- Lists all non-default saved GPU preference entries from `HKCU`
-- Interactive **Up/Down** arrow-key navigation with `Esc` cancel support
-- Explicit **Yes/No** confirmation screen showing the exact target entry
-- Deletes only the chosen value cleanly — leaves all other preferences untouched
-- Single self-contained `MisableGraphics.bat` script with zero external dependencies
+- Enumerates every saved executable GPU preference entry under `HKCU\Software\Microsoft\DirectX\UserGpuPreferences`
+- Smooth **Up / Down** arrow-key navigation menu with instant **Esc** exit
+- Dedicated confirmation prompt showing the exact selected registry value name before removal
+- Removes only the confirmed value cleanly via `Remove-ItemProperty -ErrorAction Stop`
+- No UAC elevation required (operates solely within the active user's `HKEY_CURRENT_USER` hive)
+
+---
+
+## Workflow
+
+```mermaid
+flowchart LR
+    Run["Run MisableGraphics.bat"] --> Check{"Key Exists & Non-Empty?"}
+    Check -->|"No"| Exit0["Print status & pause"]
+    Check -->|"Yes"| Menu["Interactive Arrow-Key List"]
+    Menu -->|"Esc"| Quit["Exit cleanly (No Changes)"]
+    Menu -->|"Enter"| Confirm{"Confirm Deletion (Yes / No)"}
+    Confirm -->|"No / Esc"| Cancel["Print Cancelled"]
+    Confirm -->|"Yes"| Delete["Remove-ItemProperty on selected value"]
+```
 
 ---
 
 ## Usage
 
-1. Run `MisableGraphics.bat` directly from File Explorer or a Windows terminal.
-   *(Because `HKEY_CURRENT_USER` belongs to your active user hive, standard user permissions are sufficient.)*
-2. Use the **Up / Down** arrow keys to highlight the entry you want to remove, then press **Enter** (or **Esc** to quit).
-3. Review the confirmation prompt, select **Yes** (Left/Up) or **No** (Right/Down), and press **Enter**.
+```cmd
+git clone https://github.com/Vikalp-Sharma/Misable.git
+cd Misable
+MisableGraphics.bat
+```
+
+1. Use **Up / Down** arrow keys to select an orphaned game or app entry and press **Enter** (or **Esc** to abort).
+2. Select **Yes** (`Left` / `Up`) or **No** (`Right` / `Down`) on the confirmation screen and press **Enter**.
 
 ---
 
 ## Safety Notes
 
-- Deleted entries cannot be undone from within the tool, though Windows recreates preferences if you reassign GPU settings later in Windows Settings.
-- Always back up or inspect `HKCU\Software\Microsoft\DirectX\UserGpuPreferences` before removing entries you still use.
+- Value deletions take effect immediately; Windows recreates an entry only if you manually reassign a GPU preference later under **System → Display → Graphics**.
+- Only remove entries belonging to uninstalled, moved, or unwanted executables.
 
 ---
 
@@ -60,7 +82,7 @@ Over time, uninstalled or moved executables leave orphaned entries behind. **Mis
 
 ```text
 Misable/
-├── MisableGraphics.bat   # Interactive GPU preference cleanup utility
+├── MisableGraphics.bat   # Self-contained batch + encoded PowerShell cleanup tool
 ├── README.md             # Documentation
 └── LICENSE               # Proprietary All-Rights-Reserved license
 ```
